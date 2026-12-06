@@ -19,7 +19,7 @@ import { CategoryColors, Colors, Spacing } from "@/constants/theme";
 import { parseIngredientReferences } from "@/lib/ing-syntax";
 import { StepRow } from "@/components/step-row";
 import { resolveRecipeImageSource } from "@/constants/recipe-images";
-import { scaleAmountDisplay } from "@/lib/cooking-fraction";
+import { scaleAmountDisplay, scaleIngredientDisplay } from "@/lib/cooking-fraction";
 import { ScaleControl } from "@/components/scale-control";
 
 const GREEN = "#4CAF50";
@@ -431,7 +431,11 @@ export const RecipeForm = forwardRef<RecipeFormHandle, RecipeFormProps>(
                 value={
                   editable
                     ? ingredient.amount
-                    : scaleAmountDisplay(ingredient.amount, scaleMultiplier)
+                    : scaleIngredientDisplay(
+                        ingredient.amount,
+                        ingredient.unit,
+                        scaleMultiplier,
+                      ).amount
                 }
                 onChangeText={(text) =>
                   updateIngredient(ingredient.id, "amount", text)
@@ -442,7 +446,15 @@ export const RecipeForm = forwardRef<RecipeFormHandle, RecipeFormProps>(
                 style={styles.rowInputAmount}
               />
               <TextInput
-                value={ingredient.unit}
+                value={
+                  editable
+                    ? ingredient.unit
+                    : scaleIngredientDisplay(
+                        ingredient.amount,
+                        ingredient.unit,
+                        scaleMultiplier,
+                      ).unit
+                }
                 onChangeText={(text) =>
                   updateIngredient(ingredient.id, "unit", text)
                 }
