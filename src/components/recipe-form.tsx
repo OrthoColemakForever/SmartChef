@@ -329,7 +329,7 @@ export const RecipeForm = forwardRef<RecipeFormHandle, RecipeFormProps>(
 
             <View style={styles.categoriesSpacer} />
 
-            <Text style={styles.sectionTitle}>Categories</Text>
+            <Text style={styles.sectionTitle}>Dish Type</Text>
             <View style={styles.categoryColumns}>
               {CATEGORY_COLUMNS.map((column, columnIndex) => (
                 <View key={columnIndex} style={styles.categoryColumn}>
