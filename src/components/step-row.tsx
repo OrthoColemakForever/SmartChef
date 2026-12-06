@@ -5,11 +5,10 @@ import {
   filterIngredientNames,
   findOpenIngContext,
   findUnresolvedReferences,
-  parseStepDisplaySegments,
-  scaleStepCommand,
 } from "@/lib/ing-syntax";
 import { Colors, Spacing } from "@/constants/theme";
 import { IconMinus } from "@/components/icons/icon-minus";
+import { StepText } from "@/components/step-text";
 
 type SelectionChangeEvent = {
   nativeEvent: { selection: { start: number; end: number } };
@@ -88,19 +87,12 @@ export function StepRow({
             multiline
           />
         ) : (
-          <Text style={styles.rowInputName}>
-            {parseStepDisplaySegments(
-              scaleStepCommand(command, scaleMultiplier),
-            ).map((segment, i) =>
-              segment.type === "value" ? (
-                <Text key={i} style={styles.boldValue}>
-                  {segment.text}
-                </Text>
-              ) : (
-                <Text key={i}>{segment.text}</Text>
-              ),
-            )}
-          </Text>
+          <StepText
+            command={command}
+            scaleMultiplier={scaleMultiplier}
+            style={styles.rowInputName}
+            valueStyle={styles.boldValue}
+          />
         )}
 
         {editable && suggestions.length > 0 && (

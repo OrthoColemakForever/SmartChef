@@ -3,6 +3,10 @@ import {
   buildAudioInputMessage,
   buildLiveWebSocketUrl,
   buildSetupMessage,
+  buildToolResponseMessage,
+  COOKING_TOOLS,
+  FunctionCall,
+  FunctionCallResponse,
   GEMINI_LIVE_OUTPUT_SAMPLE_RATE,
   parseLiveServerMessage,
 } from "@/lib/gemini-live-protocol";
@@ -14,6 +18,9 @@ export type GeminiLiveCallbacks = {
   onAudioChunk?: (pcm: Uint8Array, sampleRate: number) => void;
   onTurnComplete?: () => void;
   onInterrupted?: () => void;
+  onToolCall?: (functionCalls: FunctionCall[]) => void;
+  /** Fires once per turn, with that turn's full accumulated user transcript. */
+  onUserTranscript?: (text: string) => void;
   onError?: (error: Error) => void;
   onClose?: () => void;
 };
@@ -24,6 +31,10 @@ export type GeminiLiveCallbacks = {
 export class GeminiLiveSession {
   private socket: WebSocket | null = null;
   private callbacks: GeminiLiveCallbacks;
+  // Transcript chunks may arrive incrementally within a turn (per Google's
+  // own docs, this isn't confirmed either way) — accumulate and only hand
+  // the caller the full text once the turn completes.
+  private pendingTranscript = "";
 
   constructor(callbacks: GeminiLiveCallbacks = {}) {
     this.callbacks = callbacks;
@@ -34,7 +45,7 @@ export class GeminiLiveSession {
     this.socket = socket;
 
     socket.onopen = () => {
-      socket.send(JSON.stringify(buildSetupMessage(MODEL)));
+      socket.send(JSON.stringify(buildSetupMessage(MODEL, COOKING_TOOLS)));
     };
 
     socket.onmessage = (event) => {
@@ -52,11 +63,24 @@ export class GeminiLiveSession {
               GEMINI_LIVE_OUTPUT_SAMPLE_RATE,
             );
             break;
-          case "turnComplete":
+          case "turnComplete": {
+            const transcript = this.pendingTranscript.trim();
+            this.pendingTranscript = "";
+            if (transcript !== "") {
+              this.callbacks.onUserTranscript?.(transcript);
+            }
             this.callbacks.onTurnComplete?.();
             break;
+          }
           case "interrupted":
+            this.pendingTranscript = "";
             this.callbacks.onInterrupted?.();
+            break;
+          case "toolCall":
+            this.callbacks.onToolCall?.(parsed.functionCalls);
+            break;
+          case "inputTranscript":
+            this.pendingTranscript += parsed.text;
             break;
           case "unknown":
             break;
@@ -82,6 +106,11 @@ export class GeminiLiveSession {
     this.socket.send(
       JSON.stringify(buildAudioInputMessage(uint8ArrayToBase64(pcm16kHz))),
     );
+  }
+
+  sendToolResponse(responses: FunctionCallResponse[]): void {
+    if (!this.socket || this.socket.readyState !== WebSocket.OPEN) return;
+    this.socket.send(JSON.stringify(buildToolResponseMessage(responses)));
   }
 
   disconnect(): void {

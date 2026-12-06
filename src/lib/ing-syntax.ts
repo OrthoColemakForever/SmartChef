@@ -180,6 +180,21 @@ export function scaleStepCommand(command: string, multiplier: number): string {
   });
 }
 
+/**
+ * Renders a step's command as plain spoken-friendly text — the same
+ * scaled/stripped content `StepText` shows visually, but flattened to a
+ * single string with no bold/segment distinction. Used when handing step
+ * text to Gemini (it shouldn't ever see the raw `ing()`/`amt()` syntax).
+ */
+export function stepCommandToPlainText(
+  command: string,
+  multiplier: number,
+): string {
+  return parseStepDisplaySegments(scaleStepCommand(command, multiplier))
+    .map((segment) => segment.text)
+    .join("");
+}
+
 /** Standard edit-distance: how many single-character edits turn `a` into `b`. */
 export function levenshteinDistance(a: string, b: string): number {
   const rows = a.length + 1;
