@@ -19,6 +19,13 @@ type CookingSessionState = {
 
   startSession: (recipe: Recipe, scaleMultiplier: number) => void;
   endSession: () => void;
+  /**
+   * Swaps in an edited version of the recipe being cooked (e.g. after a
+   * voice-triggered editRecipe()) — unlike startSession, this deliberately
+   * keeps the current step and running timers intact, just re-clamping the
+   * step index in case the edit changed how many steps there are.
+   */
+  updateRecipeInSession: (recipe: Recipe) => void;
   goToStep: (index: number) => void;
   nextStep: () => void;
   previousStep: () => void;
@@ -44,6 +51,14 @@ export const useCookingSessionStore = create<CookingSessionState>(
 
     endSession: () =>
       set({ recipe: null, scaleMultiplier: 1, currentStepIndex: 0, timers: [] }),
+
+    updateRecipeInSession: (recipe) => {
+      const currentStepIndex = Math.max(
+        0,
+        Math.min(get().currentStepIndex, recipe.steps.length - 1),
+      );
+      set({ recipe, currentStepIndex });
+    },
 
     goToStep: (index) => {
       const { recipe } = get();

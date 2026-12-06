@@ -15,6 +15,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
+import { useSQLiteContext } from "expo-sqlite";
 import { Colors, Spacing } from "@/constants/theme";
 import { useGeminiVoice } from "@/lib/use-gemini-voice";
 import { getGeminiApiKey, setGeminiApiKey } from "@/lib/secure-key-store";
@@ -149,7 +150,8 @@ export default function CookScreen() {
     undefined,
   );
   const [keyInput, setKeyInput] = useState("");
-  const { status, errorMessage, start, stop } = useGeminiVoice();
+  const db = useSQLiteContext();
+  const { status, errorMessage, start, stop } = useGeminiVoice(db);
   const hasSession = useCookingSessionStore((state) => state.recipe !== null);
 
   useEffect(() => {
