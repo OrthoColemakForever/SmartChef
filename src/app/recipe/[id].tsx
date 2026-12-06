@@ -15,6 +15,7 @@ export default function RecipeDetailsScreen() {
   const [recipe, setRecipe] = useState<Recipe | null | undefined>(undefined);
   const [isEditing, setIsEditing] = useState(false);
   const [formKey, setFormKey] = useState(0);
+  const [scaleMultiplier, setScaleMultiplier] = useState(1);
   const formRef = useRef<RecipeFormHandle>(null);
 
   useEffect(() => {
@@ -33,6 +34,7 @@ export default function RecipeDetailsScreen() {
 
   function handlePencilPress() {
     if (!isEditing) {
+      setScaleMultiplier(1);
       setIsEditing(true);
       return;
     }
@@ -92,12 +94,21 @@ export default function RecipeDetailsScreen() {
   return (
     <View style={styles.container}>
       <View style={styles.toolbar}>
-        <Pressable onPress={handlePencilPress} style={styles.toolbarButton}>
-          <IconPencil size={56} />
-        </Pressable>
-        <Pressable onPress={handleDelete} style={styles.toolbarButton}>
-          <IconTrash size={56} />
-        </Pressable>
+        {isEditing && <Text style={styles.editingLabel}>Editing</Text>}
+        <View style={styles.toolbarIcons}>
+          <Pressable
+            onPress={handlePencilPress}
+            style={[
+              styles.toolbarButton,
+              isEditing && styles.toolbarButtonActive,
+            ]}
+          >
+            <IconPencil size={56} />
+          </Pressable>
+          <Pressable onPress={handleDelete} style={styles.toolbarButton}>
+            <IconTrash size={56} />
+          </Pressable>
+        </View>
       </View>
 
       <RecipeForm
@@ -105,6 +116,8 @@ export default function RecipeDetailsScreen() {
         ref={formRef}
         initialRecipe={recipe}
         editable={isEditing}
+        scaleMultiplier={isEditing ? 1 : scaleMultiplier}
+        onScaleChange={setScaleMultiplier}
         submitLabel="Save Changes"
         onSubmit={handleSubmit}
       />
@@ -127,15 +140,30 @@ const styles = StyleSheet.create({
   },
   toolbar: {
     flexDirection: "row",
-    justifyContent: "flex-end",
+    alignItems: "center",
+    justifyContent: "space-between",
     gap: Spacing.four,
     paddingHorizontal: Spacing.three,
     paddingTop: Spacing.two,
+  },
+  editingLabel: {
+    fontSize: 22,
+    fontWeight: "700",
+    color: Colors.accent,
+  },
+  toolbarIcons: {
+    flexDirection: "row",
+    gap: Spacing.four,
+    marginLeft: "auto",
   },
   toolbarButton: {
     width: 76,
     height: 76,
     alignItems: "center",
     justifyContent: "center",
+    borderRadius: Spacing.two,
+  },
+  toolbarButtonActive: {
+    backgroundColor: Colors.backgroundSelected,
   },
 });

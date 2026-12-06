@@ -19,6 +19,8 @@ import { CategoryColors, Colors, Spacing } from "@/constants/theme";
 import { parseIngredientReferences } from "@/lib/ing-syntax";
 import { StepRow } from "@/components/step-row";
 import { resolveRecipeImageSource } from "@/constants/recipe-images";
+import { scaleAmountDisplay } from "@/lib/cooking-fraction";
+import { ScaleControl } from "@/components/scale-control";
 
 const GREEN = "#4CAF50";
 const GOLD = "#e8a93a";
@@ -87,6 +89,9 @@ type RecipeFormProps = {
   editable: boolean;
   submitLabel: string;
   onSubmit: (recipe: Recipe) => Promise<void>;
+  /** View-only display scaling (e.g. "2x") — never applied while editable. */
+  scaleMultiplier?: number;
+  onScaleChange?: (value: number) => void;
 };
 
 export type RecipeFormHandle = {
@@ -95,7 +100,17 @@ export type RecipeFormHandle = {
 };
 
 export const RecipeForm = forwardRef<RecipeFormHandle, RecipeFormProps>(
-  function RecipeForm({ initialRecipe, editable, submitLabel, onSubmit }, ref) {
+  function RecipeForm(
+    {
+      initialRecipe,
+      editable,
+      submitLabel,
+      onSubmit,
+      scaleMultiplier = 1,
+      onScaleChange,
+    },
+    ref,
+  ) {
   const [name, setName] = useState(initialRecipe?.name ?? "");
   const [servings, setServings] = useState(
     initialRecipe ? String(initialRecipe.servings) : "",
@@ -291,18 +306,30 @@ export const RecipeForm = forwardRef<RecipeFormHandle, RecipeFormProps>(
               placeholder="Recipe name"
               style={styles.titleInput}
             />
-            <TextInput
-              value={servings}
-              onChangeText={setServings}
-              editable={editable}
-              placeholder="Number of servings"
-              keyboardType="numeric"
-              style={styles.titleInput}
-            />
+            <View style={styles.servingsRow}>
+              <TextInput
+                value={
+                  editable
+                    ? servings
+                    : scaleAmountDisplay(servings, scaleMultiplier)
+                }
+                onChangeText={setServings}
+                editable={editable}
+                placeholder="Servings"
+                keyboardType="numeric"
+                style={[styles.titleInput, styles.servingsInput]}
+              />
+              {!editable && onScaleChange && (
+                <ScaleControl
+                  value={scaleMultiplier}
+                  onChange={onScaleChange}
+                />
+              )}
+            </View>
 
             <View style={styles.categoriesSpacer} />
 
-            <Text style={styles.sectionTitle}>Categories</Text>
+            <Text style={styles.sectionTitle}>Dish Type</Text>
             <View style={styles.categoryColumns}>
               {CATEGORY_COLUMNS.map((column, columnIndex) => (
                 <View key={columnIndex} style={styles.categoryColumn}>
@@ -401,7 +428,11 @@ export const RecipeForm = forwardRef<RecipeFormHandle, RecipeFormProps>(
                 style={styles.rowInputName}
               />
               <TextInput
-                value={ingredient.amount}
+                value={
+                  editable
+                    ? ingredient.amount
+                    : scaleAmountDisplay(ingredient.amount, scaleMultiplier)
+                }
                 onChangeText={(text) =>
                   updateIngredient(ingredient.id, "amount", text)
                 }
@@ -456,6 +487,7 @@ export const RecipeForm = forwardRef<RecipeFormHandle, RecipeFormProps>(
             index={index}
             command={step.command}
             editable={editable}
+            scaleMultiplier={scaleMultiplier}
             ingredientNames={ingredients.map((ingredient) => ingredient.name)}
             onChangeCommand={updateStep}
             onRemove={removeStep}
@@ -534,6 +566,14 @@ const styles = StyleSheet.create({
     borderRadius: Spacing.two,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
+  },
+  servingsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.three,
+  },
+  servingsInput: {
+    width: 160,
   },
   categoryColumns: {
     flexDirection: "row",

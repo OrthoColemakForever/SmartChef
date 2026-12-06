@@ -1,0 +1,91 @@
+import { base64ToUint8Array, uint8ArrayToBase64 } from "@/lib/base64";
+import {
+  buildAudioInputMessage,
+  buildLiveWebSocketUrl,
+  buildSetupMessage,
+  GEMINI_LIVE_OUTPUT_SAMPLE_RATE,
+  parseLiveServerMessage,
+} from "@/lib/gemini-live-protocol";
+
+const MODEL = "models/gemini-3.8-live";
+
+export type GeminiLiveCallbacks = {
+  onReady?: () => void;
+  onAudioChunk?: (pcm: Uint8Array, sampleRate: number) => void;
+  onTurnComplete?: () => void;
+  onInterrupted?: () => void;
+  onError?: (error: Error) => void;
+  onClose?: () => void;
+};
+
+// Thin wrapper around the raw WebSocket I/O — the actual message shapes are
+// in gemini-live-protocol.ts, tested there. This class isn't practically
+// unit-testable without mocking the global WebSocket, so it stays minimal.
+export class GeminiLiveSession {
+  private socket: WebSocket | null = null;
+  private callbacks: GeminiLiveCallbacks;
+
+  constructor(callbacks: GeminiLiveCallbacks = {}) {
+    this.callbacks = callbacks;
+  }
+
+  connect(apiKey: string): void {
+    const socket = new WebSocket(buildLiveWebSocketUrl(apiKey));
+    this.socket = socket;
+
+    socket.onopen = () => {
+      socket.send(JSON.stringify(buildSetupMessage(MODEL)));
+    };
+
+    socket.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data as string);
+        const parsed = parseLiveServerMessage(data);
+
+        switch (parsed.type) {
+          case "setupComplete":
+            this.callbacks.onReady?.();
+            break;
+          case "audio":
+            this.callbacks.onAudioChunk?.(
+              base64ToUint8Array(parsed.base64Pcm),
+              GEMINI_LIVE_OUTPUT_SAMPLE_RATE,
+            );
+            break;
+          case "turnComplete":
+            this.callbacks.onTurnComplete?.();
+            break;
+          case "interrupted":
+            this.callbacks.onInterrupted?.();
+            break;
+          case "unknown":
+            break;
+        }
+      } catch (error) {
+        this.callbacks.onError?.(
+          error instanceof Error ? error : new Error(String(error)),
+        );
+      }
+    };
+
+    socket.onerror = () => {
+      this.callbacks.onError?.(new Error("Gemini Live connection error"));
+    };
+
+    socket.onclose = () => {
+      this.callbacks.onClose?.();
+    };
+  }
+
+  sendAudioChunk(pcm16kHz: Uint8Array): void {
+    if (!this.socket || this.socket.readyState !== WebSocket.OPEN) return;
+    this.socket.send(
+      JSON.stringify(buildAudioInputMessage(uint8ArrayToBase64(pcm16kHz))),
+    );
+  }
+
+  disconnect(): void {
+    this.socket?.close();
+    this.socket = null;
+  }
+}

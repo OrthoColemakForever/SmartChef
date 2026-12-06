@@ -195,11 +195,11 @@ const styles = StyleSheet.create({
   categoryChip: {
     borderWidth: 1,
     borderRadius: Spacing.three,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: 8,
+    paddingHorizontal: Spacing.four,
+    paddingVertical: 12,
   },
   categoryChipText: {
-    fontSize: 18,
+    fontSize: 22,
     fontWeight: "600",
     color: Colors.textSecondary,
   },

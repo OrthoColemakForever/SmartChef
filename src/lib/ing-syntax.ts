@@ -2,9 +2,12 @@
 // functions only — no React Native dependencies — so they're fully testable
 // in plain Jest, same as scale.ts.
 
+import { formatAsCookingFraction } from "@/lib/cooking-fraction";
+
 const ING_TRIGGER = "ing(";
 const ING_PATTERN = /ing\(([^)]*)\)/g;
 const KEYWORD_PATTERN = /(?:ing|amt|unit)\(([^)]*)\)/g;
+const AMT_PATTERN = /amt\(([^)]*)\)/g;
 
 export type OpenIngContext = {
   /** Index in the text right after "ing(" — where the splice should start. */
@@ -158,6 +161,23 @@ export function parseStepDisplaySegments(command: string): StepDisplaySegment[] 
   }
 
   return segments;
+}
+
+/**
+ * Scales every `amt()` value in a step's raw command by `multiplier`,
+ * reformatting it as a cooking fraction — used to show step text re-rendered
+ * at a scaled serving size. `ing()`/`unit()` are left untouched, and an
+ * `amt()` value that isn't a clean number (free-typed text like "a pinch")
+ * is left as-is rather than guessed at.
+ */
+export function scaleStepCommand(command: string, multiplier: number): string {
+  if (multiplier === 1) return command;
+
+  return command.replace(AMT_PATTERN, (match, rawValue: string) => {
+    const parsed = Number(rawValue.trim());
+    if (rawValue.trim() === "" || Number.isNaN(parsed)) return match;
+    return `amt(${formatAsCookingFraction(parsed * multiplier)})`;
+  });
 }
 
 /** Standard edit-distance: how many single-character edits turn `a` into `b`. */

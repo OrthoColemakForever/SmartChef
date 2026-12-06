@@ -8,7 +8,10 @@
     "userInterfaceStyle": "light",
     "ios": {
       "bundleIdentifier": "com.anonymous.Smartchef",
-      "isTabletOnly": true
+      "isTabletOnly": true,
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Little Chef uses your microphone so you can talk to your cooking assistant."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -18,7 +21,8 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.Smartchef"
+      "package": "com.anonymous.Smartchef",
+      "permissions": ["RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS"]
     },
     "plugins": [
       "expo-router",
