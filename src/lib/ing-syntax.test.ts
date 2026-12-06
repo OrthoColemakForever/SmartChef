@@ -7,6 +7,7 @@ import {
   parseIngredientReferences,
   parseStepDisplaySegments,
   scaleStepCommand,
+  stepCommandToPlainText,
 } from "@/lib/ing-syntax";
 
 describe("findOpenIngContext", () => {
@@ -177,6 +178,20 @@ describe("scaleStepCommand", () => {
   it("never touches ing() or unit()", () => {
     const text = "ing(sugar) amt(1) unit(tbsp)";
     expect(scaleStepCommand(text, 3)).toBe("ing(sugar) amt(3) unit(tbsp)");
+  });
+});
+
+describe("stepCommandToPlainText", () => {
+  it("strips the syntax and flattens to plain text", () => {
+    const text = "Bake amt(2) unit(cups) of ing(flour) in the oven";
+    expect(stepCommandToPlainText(text, 1)).toBe(
+      "Bake 2 cups of flour in the oven",
+    );
+  });
+
+  it("applies scaling before flattening", () => {
+    const text = "Add amt(0.25) unit(cup) of ing(sugar)";
+    expect(stepCommandToPlainText(text, 2)).toBe("Add 1/2 cup of sugar");
   });
 });
 

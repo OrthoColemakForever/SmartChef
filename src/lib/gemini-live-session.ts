@@ -3,6 +3,10 @@ import {
   buildAudioInputMessage,
   buildLiveWebSocketUrl,
   buildSetupMessage,
+  buildToolResponseMessage,
+  COOKING_TOOLS,
+  FunctionCall,
+  FunctionCallResponse,
   GEMINI_LIVE_OUTPUT_SAMPLE_RATE,
   parseLiveServerMessage,
 } from "@/lib/gemini-live-protocol";
@@ -14,6 +18,7 @@ export type GeminiLiveCallbacks = {
   onAudioChunk?: (pcm: Uint8Array, sampleRate: number) => void;
   onTurnComplete?: () => void;
   onInterrupted?: () => void;
+  onToolCall?: (functionCalls: FunctionCall[]) => void;
   onError?: (error: Error) => void;
   onClose?: () => void;
 };
@@ -34,7 +39,7 @@ export class GeminiLiveSession {
     this.socket = socket;
 
     socket.onopen = () => {
-      socket.send(JSON.stringify(buildSetupMessage(MODEL)));
+      socket.send(JSON.stringify(buildSetupMessage(MODEL, COOKING_TOOLS)));
     };
 
     socket.onmessage = (event) => {
@@ -57,6 +62,9 @@ export class GeminiLiveSession {
             break;
           case "interrupted":
             this.callbacks.onInterrupted?.();
+            break;
+          case "toolCall":
+            this.callbacks.onToolCall?.(parsed.functionCalls);
             break;
           case "unknown":
             break;
@@ -82,6 +90,11 @@ export class GeminiLiveSession {
     this.socket.send(
       JSON.stringify(buildAudioInputMessage(uint8ArrayToBase64(pcm16kHz))),
     );
+  }
+
+  sendToolResponse(responses: FunctionCallResponse[]): void {
+    if (!this.socket || this.socket.readyState !== WebSocket.OPEN) return;
+    this.socket.send(JSON.stringify(buildToolResponseMessage(responses)));
   }
 
   disconnect(): void {

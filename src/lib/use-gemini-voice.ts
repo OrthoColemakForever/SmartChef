@@ -11,6 +11,7 @@ import {
 import { GeminiLiveSession } from "@/lib/gemini-live-session";
 import { resamplePCM16 } from "@/lib/pcm-resample";
 import { getGeminiApiKey } from "@/lib/secure-key-store";
+import { executeToolCall } from "@/lib/gemini-tools";
 
 // expo-two-way-audio is fixed to 16kHz for both mic capture and playback —
 // this happens to match Gemini Live's required *input* rate exactly (no
@@ -78,6 +79,12 @@ export function useGeminiVoice() {
       },
       onInterrupted: () => {
         bargeIn();
+      },
+      onToolCall: async (functionCalls) => {
+        const responses = await Promise.all(
+          functionCalls.map((call) => executeToolCall(call)),
+        );
+        sessionRef.current?.sendToolResponse(responses);
       },
       onError: (error) => {
         setStatus("error");

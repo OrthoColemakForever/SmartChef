@@ -8,6 +8,7 @@ import { Recipe } from "@/lib/recipe-graph";
 import { Colors, Spacing } from "@/constants/theme";
 import { IconPencil } from "@/components/icons/icon-pencil";
 import { IconTrash } from "@/components/icons/icon-trash";
+import { useCookingSessionStore } from "@/lib/cooking-session-store";
 
 export default function RecipeDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -79,6 +80,12 @@ export default function RecipeDetailsScreen() {
     );
   }
 
+  function handleStartCooking() {
+    if (!recipe) return;
+    useCookingSessionStore.getState().startSession(recipe, scaleMultiplier);
+    router.push("/cook");
+  }
+
   if (recipe === undefined) {
     return <View style={styles.container} />;
   }
@@ -110,6 +117,15 @@ export default function RecipeDetailsScreen() {
           </Pressable>
         </View>
       </View>
+
+      {!isEditing && recipe.steps.length > 0 && (
+        <Pressable
+          onPress={handleStartCooking}
+          style={styles.startCookingButton}
+        >
+          <Text style={styles.startCookingText}>Start Cooking</Text>
+        </Pressable>
+      )}
 
       <RecipeForm
         key={formKey}
@@ -165,5 +181,18 @@ const styles = StyleSheet.create({
   },
   toolbarButtonActive: {
     backgroundColor: Colors.backgroundSelected,
+  },
+  startCookingButton: {
+    backgroundColor: Colors.accent,
+    marginHorizontal: Spacing.three,
+    marginTop: Spacing.two,
+    paddingVertical: Spacing.three,
+    borderRadius: Spacing.three,
+    alignItems: "center",
+  },
+  startCookingText: {
+    color: "#ffffff",
+    fontSize: 24,
+    fontWeight: "700",
   },
 });

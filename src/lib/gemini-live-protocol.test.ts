@@ -2,6 +2,8 @@ import {
   buildAudioInputMessage,
   buildLiveWebSocketUrl,
   buildSetupMessage,
+  buildToolResponseMessage,
+  COOKING_TOOLS,
   parseLiveServerMessage,
 } from "@/lib/gemini-live-protocol";
 
@@ -21,6 +23,27 @@ describe("buildLiveWebSocketUrl", () => {
 describe("buildSetupMessage", () => {
   it("requests audio-only responses for the given model", () => {
     expect(buildSetupMessage("models/gemini-3.8-live")).toEqual({
+      setup: {
+        model: "models/gemini-3.8-live",
+        generationConfig: { responseModalities: ["AUDIO"] },
+      },
+    });
+  });
+
+  it("includes tool declarations when given", () => {
+    const message = buildSetupMessage("models/gemini-3.8-live", COOKING_TOOLS);
+    expect(message).toEqual({
+      setup: {
+        model: "models/gemini-3.8-live",
+        generationConfig: { responseModalities: ["AUDIO"] },
+        tools: [{ functionDeclarations: COOKING_TOOLS }],
+      },
+    });
+  });
+
+  it("omits tools entirely when an empty array is given", () => {
+    const message = buildSetupMessage("models/gemini-3.8-live", []);
+    expect(message).toEqual({
       setup: {
         model: "models/gemini-3.8-live",
         generationConfig: { responseModalities: ["AUDIO"] },
@@ -103,6 +126,39 @@ describe("parseLiveServerMessage", () => {
     expect(parseLiveServerMessage("not an object")).toEqual({
       type: "unknown",
       raw: "not an object",
+    });
+  });
+
+  it("extracts a toolCall's function calls", () => {
+    const message = {
+      toolCall: {
+        functionCalls: [
+          { id: "call-1", name: "get_current_step", args: {} },
+          { id: "call-2", name: "set_timer", args: { label: "pasta", duration_seconds: 600 } },
+        ],
+      },
+    };
+    expect(parseLiveServerMessage(message)).toEqual({
+      type: "toolCall",
+      functionCalls: [
+        { id: "call-1", name: "get_current_step", args: {} },
+        { id: "call-2", name: "set_timer", args: { label: "pasta", duration_seconds: 600 } },
+      ],
+    });
+  });
+});
+
+describe("buildToolResponseMessage", () => {
+  it("wraps function call responses for sending back to Gemini", () => {
+    const message = buildToolResponseMessage([
+      { id: "call-1", name: "get_current_step", response: { index: 0 } },
+    ]);
+    expect(message).toEqual({
+      toolResponse: {
+        functionResponses: [
+          { id: "call-1", name: "get_current_step", response: { index: 0 } },
+        ],
+      },
     });
   });
 });
