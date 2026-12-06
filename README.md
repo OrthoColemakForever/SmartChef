@@ -1,138 +1,107 @@
-# Little Chef
+# SmartChef
 
-A voice-first cooking assistant and recipe database, built for iPad.
+**A voice-first cookbook for iPad.** Keep your recipes in one place, then cook hands-free: ask questions,
+move through steps, set timers and even change the recipe, all by talking to your kitchen.
 
-## About
+## What it can do
 
-The core idea: add recipes to your digital cookbook and an AI assistant answers
-questions and offers guidance like a professional chef. Forgot what step comes next?
-Missing an ingredient and not sure what you can substitute? Just ask — why hunt for
-answers when you could converse with your kitchen and get a quick response?
+### A cookbook that's yours
 
-## Features
+- **Recipe library:** a searchable, filterable grid of your recipes, with photos, dish-type badges and the key
+  ingredients called out on each card.
+- **Steps that know their ingredients:** while writing a step, type `ing(` and pick from that recipe's own
+  ingredients, so names are always exact. Saved steps show the ingredient, amount and unit in bold, with the syntax
+  hidden.
+- **Scale any recipe:** a scaling control resizes every amount, shown as cooking fractions ("1 1/2 cups", not
+  "1.5").
+- **Works offline:** recipes live in SQLite on the iPad. Browsing, scaling and editing never need a connection.
 
-- **Recipe library** — a searchable, filterable home-screen grid of recipes with
-  category badges and user-curated highlight-ingredient chips.
-- **Manual recipe entry** with a step-authoring mini-syntax: typing `ing(` in a step
-  triggers an autocomplete dropdown of that recipe's own ingredients, splicing in an
-  exact match (no typos, no fuzzy-matching risk). `amt()`/`unit()` stay freely typed,
-  independent of the ingredient's own recorded amount. Saved steps render with the
-  referenced values bolded and the syntax itself hidden.
-- **Local-first persistence** — recipes live in on-device SQLite (`expo-sqlite`), so
-  the app works fully offline; nothing about browsing, scaling, or editing a saved
-  recipe ever needs a network connection.
-- **Voice assistant ("Let's Cook")** — a real-time, bidirectional voice connection to
-  Google's Gemini Live API: talk to the app, hear it respond, with barge-in support so
-  you can interrupt mid-response. Bring your own Gemini API key (entered in-app, stored
-  in the device Keychain via `expo-secure-store` — never touches a file or the network
-  except the direct connection to Google).
+### Cook hands-free
 
-## Tech stack
+Tap **Start Cooking** and talk. SmartChef holds a live, two-way voice conversation with Gemini, and you can
+interrupt it mid-sentence: it stops and listens.
 
-- [Expo](https://expo.dev) SDK 57 (React Native 0.86, TypeScript, Expo Router)
-- `expo-sqlite` for local persistence
-- `@equationalapplications/expo-two-way-audio` for real-time mic capture/playback
-- Gemini Live API for the voice assistant (direct device-to-Google connection, no
-  backend)
-- Jest + `jest-expo`, with `expo-sqlite-mock` (a real SQLite backend, not a stub) for
-  testing database code
+- **Walks you through the recipe:** "What's next?", "Go back a step", "What was that amount again?"
+- **Named timers:** "Set a 10-minute timer for the pasta." Timers run in the cooking session and alert you even
+  while you're talking to the assistant.
+- **Answers like a chef:** substitutions, technique, what to do when something goes wrong.
 
-## Getting started
+### Change the recipe by voice
 
-### Prerequisites
+Say "use honey instead of sugar" or "add a step to toast the buns" and SmartChef edits the saved recipe for you,
+safely:
 
-- Node.js and npm
-- Xcode (for iOS builds — this is an iPad-only app, `ios.isTabletOnly` in `app.json`)
-- A physical iPad or an iPad simulator
-
-### Install
-
-```sh
-npm install --legacy-peer-deps
+```mermaid
+flowchart LR
+  A[You speak] --> B[Gemini 3.8 Live<br/>conversation + transcript]
+  B --> C{Gemini Decision 1<br/>is this an edit?}
+  C -- no --> B
+  C -- yes --> D[Gemini 4 Carbon<br/>proposes edit operations]
+  D --> E[Validated against<br/>the real recipe]
+  E -- valid --> F[Saved]
+  E -- invalid --> G[Nothing changes]
 ```
 
-The `--legacy-peer-deps` flag is required — there's a known peer-dependency conflict
-in `@react-native/jest-preset` that `npm install` alone won't resolve.
+## How the AI fits together
 
-### Run
+Three models, each doing the one job it's best at:
 
-```sh
-npx expo run:ios                              # simulator (uses the default booted sim)
-npx expo run:ios --device <simulator-or-device-udid>   # a specific simulator or a
-                                                        # connected physical device
-```
+| Model | Job | Why this one |
+|---|---|---|
+| **Gemini 3.8 Live** | The voice conversation: hears you, speaks back, transcribes what you said, and calls the app's tools (current step, next/previous step, set and cancel timers). | Real-time, two-way audio with barge-in. |
+| **Gemini Decision 1** | Decides whether what you said is a request to *change* the recipe or just conversation. | A purpose-built classifier: fast and cheap, so it can check every sentence. |
+| **Gemini 4 Carbon** | Turns an edit request into structured operations: add or remove an ingredient or step, reorder steps, add a substitution. | Structured output constrained to a JSON schema of exactly those operations. |
 
-This is a native dev-client build (not Expo Go) — required by the native audio module.
-First builds are slow (expect 10+ minutes, more once-off libraries like
-`react-native-reanimated` have to compile from scratch); rebuilds after that are much
-faster.
+The model never edits your data directly. Carbon can only *propose* operations from a fixed vocabulary, and each
+one is checked against the actual recipe (real ingredient and step IDs, no empty names) before anything is saved.
+If any check fails, the recipe stays as it was.
 
-If you change anything in `app.json` (permissions, icons, splash config, plugins), run
-a clean prebuild first so the native project picks it up:
+**Your key, your device:** you bring your own Gemini API key. It's stored in the iPad's Keychain
+(`expo-secure-store`) and only ever sent directly to Google. There is no SmartChef server.
 
-```sh
-npx expo prebuild --clean
-```
+## Built with
 
-**Physical device, first launch:** iOS won't run a freshly-installed dev-signed app
-until you explicitly trust it — on the device, go to Settings → General → VPN & Device
-Management → find the Developer App entry → Trust.
+- **App:** Expo SDK 57 (React Native 0.86, TypeScript, Expo Router), `expo-sqlite`, `expo-secure-store`,
+  `expo-notifications`
+- **Voice:** Gemini Live API over a WebSocket, with real-time mic capture and playback
+  (`@equationalapplications/expo-two-way-audio`); Gemini's 24 kHz speech is resampled to 16 kHz in TypeScript
+- **Tests:** 133 Jest tests across 12 suites, covering the pure logic: the ingredient syntax, scaling and fractions,
+  the database (against real SQLite via `expo-sqlite-mock`), the Live protocol, audio resampling, the edit schema
+  and validation, and the Decision/Carbon request handling
 
-**Physical device, Metro connection:** the already-installed app finds the Metro
-bundler automatically over the same Wi-Fi network (via Bonjour/mDNS) once you run
-`npx expo start --dev-client`. If you see "No script URL provided," the most common
-cause is a denied **Local Network** permission — check Settings → Privacy & Security →
-Local Network on the device and make sure this app is toggled on. Campus/enterprise
-Wi-Fi with client isolation will also break this; use a personal hotspot or
-`npx expo start --dev-client --tunnel` instead.
+## Run it yourself
 
-### Using the voice assistant
-
-The "Let's Cook" screen asks for a Gemini API key the first time — get one from
-[Google AI Studio](https://aistudio.google.com/) and paste it in. It's stored only in
-this device's Keychain.
-
-### Test
+You'll need Node.js, Xcode and an iPad (or the iPad simulator). SmartChef is iPad-only and uses a native dev
+build (not Expo Go) for its audio module.
 
 ```sh
-npm test
+npm install --legacy-peer-deps   # required: a known peer-dependency conflict in @react-native/jest-preset
+npx expo run:ios                 # add --device <udid> for a specific simulator or iPad
+npm test                         # Jest
+npx tsc --noEmit                 # typecheck
 ```
 
-### Typecheck
+The first build takes 10+ minutes; later ones are much faster. After changing `app.json`, run
+`npx expo prebuild --clean`. Open **Let's Cook** and paste a key from [Google AI Studio](https://aistudio.google.com/)
+when asked.
 
-```sh
-npx tsc --noEmit
-```
+<details>
+<summary>Running on a physical iPad</summary>
+
+- **First launch:** trust the developer app in Settings → General → VPN & Device Management.
+- **Connecting to Metro:** run `npx expo start --dev-client` on the same Wi-Fi. If you see "No script URL provided",
+  allow **Local Network** for the app in Settings → Privacy & Security. On campus or enterprise Wi-Fi, use a hotspot
+  or add `--tunnel`.
+
+</details>
 
 ## Project structure
 
 ```
 src/
-  app/            Expo Router screens (file-based routing)
-  components/     Shared UI components, including the hand-drawn icon set
-  constants/      Theme (colors, spacing, category palette)
-  lib/            Pure logic and data layer — recipe types, database CRUD,
-                  the ing()/amt()/unit() parser, Gemini Live protocol/session,
-                  scaling math, seed data
+  app/          Screens (Expo Router): library, recipe, new recipe, cooking
+  components/   UI, including the scaling control and a hand-drawn icon set
+  constants/    Theme: colors, spacing, dish-type palette
+  lib/          Pure logic, mostly with tests alongside: recipe model, database, ingredient syntax,
+                scaling, Gemini Live protocol and session, Decision/Carbon edit routing, timers
 ```
-
-Most of `src/lib/` has Jest tests alongside it; the project leans toward testing pure
-logic directly rather than mocking through the UI.
-
-## Branching and merging to `main`
-
-- `dev` is the working branch — all day-to-day commits go here.
-- `main` is protected: pushes are blocked, merges require a pull request (squash-merge
-  only, no force-push, no branch deletion). This is a solo project, so PRs need 0
-  approvals — opening one and immediately merging it yourself is the normal flow.
-
-To merge `dev` into `main`:
-
-```sh
-git push origin dev   # make sure dev is up to date with origin first
-```
-
-Then open a PR from `dev` into `main` on GitHub (or via `gh pr create` if you have the
-GitHub CLI installed) and squash-merge it. GitHub's contribution graph only counts
-commits once they're merged into the default branch, so this step is what makes
-`dev`-branch work show up there.
