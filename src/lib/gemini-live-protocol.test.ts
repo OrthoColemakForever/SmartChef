@@ -21,11 +21,12 @@ describe("buildLiveWebSocketUrl", () => {
 });
 
 describe("buildSetupMessage", () => {
-  it("requests audio-only responses for the given model", () => {
+  it("requests audio-only responses and input transcription for the given model", () => {
     expect(buildSetupMessage("models/gemini-3.8-live")).toEqual({
       setup: {
         model: "models/gemini-3.8-live",
         generationConfig: { responseModalities: ["AUDIO"] },
+        inputAudioTranscription: {},
       },
     });
   });
@@ -36,6 +37,7 @@ describe("buildSetupMessage", () => {
       setup: {
         model: "models/gemini-3.8-live",
         generationConfig: { responseModalities: ["AUDIO"] },
+        inputAudioTranscription: {},
         tools: [{ functionDeclarations: COOKING_TOOLS }],
       },
     });
@@ -47,6 +49,7 @@ describe("buildSetupMessage", () => {
       setup: {
         model: "models/gemini-3.8-live",
         generationConfig: { responseModalities: ["AUDIO"] },
+        inputAudioTranscription: {},
       },
     });
   });
@@ -66,6 +69,16 @@ describe("parseLiveServerMessage", () => {
   it("recognizes setupComplete", () => {
     expect(parseLiveServerMessage({ setupComplete: {} })).toEqual({
       type: "setupComplete",
+    });
+  });
+
+  it("extracts a user input-transcription chunk", () => {
+    const message = {
+      serverContent: { inputTranscription: { text: "add some garlic" } },
+    };
+    expect(parseLiveServerMessage(message)).toEqual({
+      type: "inputTranscript",
+      text: "add some garlic",
     });
   });
 

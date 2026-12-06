@@ -87,6 +87,12 @@ export function buildSetupMessage(
       generationConfig: {
         responseModalities: ["AUDIO"],
       },
+      // NOTE: the exact placement of this field as a sibling of
+      // generationConfig (rather than nested inside it) is inferred from
+      // Google's SDK samples (inputAudioTranscription / input_audio_
+      // transcription), not confirmed against raw wire JSON — check this
+      // first if user transcripts never arrive once tested live.
+      inputAudioTranscription: {},
       ...(tools && tools.length > 0
         ? { tools: [{ functionDeclarations: tools }] }
         : {}),
@@ -123,6 +129,7 @@ export type LiveServerEvent =
   | { type: "turnComplete" }
   | { type: "interrupted" }
   | { type: "toolCall"; functionCalls: FunctionCall[] }
+  | { type: "inputTranscript"; text: string }
   | { type: "unknown"; raw: unknown };
 
 export function parseLiveServerMessage(raw: unknown): LiveServerEvent {
@@ -148,6 +155,18 @@ export function parseLiveServerMessage(raw: unknown): LiveServerEvent {
   if (serverContent) {
     if (serverContent.interrupted === true) {
       return { type: "interrupted" };
+    }
+
+    // NOTE: exact field path (serverContent.inputTranscription.text) is
+    // inferred from Google's SDK samples, not confirmed against raw wire
+    // JSON — check this first if transcripts never arrive once tested
+    // live. Checked before audio/turnComplete since a transcript chunk
+    // likely arrives in its own message, separate from audio data.
+    const inputTranscription = serverContent.inputTranscription as
+      | Record<string, unknown>
+      | undefined;
+    if (typeof inputTranscription?.text === "string") {
+      return { type: "inputTranscript", text: inputTranscription.text };
     }
 
     const modelTurn = serverContent.modelTurn as Record<string, unknown> | undefined;
