@@ -6,6 +6,7 @@ import {
   levenshteinDistance,
   parseIngredientReferences,
   parseStepDisplaySegments,
+  scaleStepCommand,
 } from "@/lib/ing-syntax";
 
 describe("findOpenIngContext", () => {
@@ -147,6 +148,35 @@ describe("parseStepDisplaySegments", () => {
       { type: "text", text: "Add the " },
       { type: "value", text: "salt" },
     ]);
+  });
+});
+
+describe("scaleStepCommand", () => {
+  it("scales a numeric amt() value and reformats it as a cooking fraction", () => {
+    const text = "Bake amt(2) unit(cups) of ing(flour)";
+    expect(scaleStepCommand(text, 0.5)).toBe("Bake amt(1) unit(cups) of ing(flour)");
+  });
+
+  it("leaves everything unchanged at 1x", () => {
+    const text = "Bake amt(2) unit(cups) of ing(flour)";
+    expect(scaleStepCommand(text, 1)).toBe(text);
+  });
+
+  it("scales multiple amt() occurrences independently", () => {
+    const text = "Use amt(0.25) unit(cup) now and amt(0.75) unit(cup) later";
+    expect(scaleStepCommand(text, 2)).toBe(
+      "Use amt(1/2) unit(cup) now and amt(1 1/2) unit(cup) later",
+    );
+  });
+
+  it("leaves a non-numeric amt() value untouched", () => {
+    const text = "Add amt(a pinch) unit(salt)";
+    expect(scaleStepCommand(text, 2)).toBe(text);
+  });
+
+  it("never touches ing() or unit()", () => {
+    const text = "ing(sugar) amt(1) unit(tbsp)";
+    expect(scaleStepCommand(text, 3)).toBe("ing(sugar) amt(3) unit(tbsp)");
   });
 });
 

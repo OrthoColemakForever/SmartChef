@@ -6,6 +6,7 @@ import {
   findOpenIngContext,
   findUnresolvedReferences,
   parseStepDisplaySegments,
+  scaleStepCommand,
 } from "@/lib/ing-syntax";
 import { Colors, Spacing } from "@/constants/theme";
 import { IconMinus } from "@/components/icons/icon-minus";
@@ -19,6 +20,8 @@ type StepRowProps = {
   index: number;
   command: string;
   editable: boolean;
+  /** View-only display scaling (e.g. "2x") — never applied while editable. */
+  scaleMultiplier?: number;
   ingredientNames: string[];
   onChangeCommand: (id: string, command: string) => void;
   onRemove: (id: string) => void;
@@ -29,6 +32,7 @@ export function StepRow({
   index,
   command,
   editable,
+  scaleMultiplier = 1,
   ingredientNames,
   onChangeCommand,
   onRemove,
@@ -85,7 +89,9 @@ export function StepRow({
           />
         ) : (
           <Text style={styles.rowInputName}>
-            {parseStepDisplaySegments(command).map((segment, i) =>
+            {parseStepDisplaySegments(
+              scaleStepCommand(command, scaleMultiplier),
+            ).map((segment, i) =>
               segment.type === "value" ? (
                 <Text key={i} style={styles.boldValue}>
                   {segment.text}
