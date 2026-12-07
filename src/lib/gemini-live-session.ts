@@ -13,6 +13,17 @@ import {
 
 const MODEL = "models/gemini-3.8-live";
 
+// React Native's Blob has no .text() method (only slice()/close()) — reading
+// its contents requires FileReader's callback-based readAsText instead.
+function readBlobAsText(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error ?? new Error("Failed to read Blob"));
+    reader.readAsText(blob);
+  });
+}
+
 export type GeminiLiveCallbacks = {
   onReady?: () => void;
   onAudioChunk?: (pcm: Uint8Array, sampleRate: number) => void;
@@ -55,7 +66,7 @@ export class GeminiLiveSession {
         const raw =
           typeof event.data === "string"
             ? event.data
-            : await (event.data as Blob).text();
+            : await readBlobAsText(event.data as Blob);
         const data = JSON.parse(raw);
         const parsed = parseLiveServerMessage(data);
 
