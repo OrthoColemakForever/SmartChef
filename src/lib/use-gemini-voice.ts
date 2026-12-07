@@ -56,7 +56,7 @@ export function useGeminiVoice(db: SQLiteDatabase) {
       if (!result.granted) {
         setStatus("error");
         setErrorMessage(
-          "Microphone permission is required to talk to Little Chef.",
+          "Microphone permission is required to talk to SmartChef.",
         );
         return;
       }

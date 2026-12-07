@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Little Chef",
+    "name": "SmartChef",
     "slug": "Smartchef",
     "version": "1.0.0",
     "icon": "./assets/images/icon.png",
@@ -10,7 +10,7 @@
       "bundleIdentifier": "com.anonymous.Smartchef",
       "isTabletOnly": true,
       "infoPlist": {
-        "NSMicrophoneUsageDescription": "Little Chef uses your microphone so you can talk to your cooking assistant."
+        "NSMicrophoneUsageDescription": "SmartChef uses your microphone so you can talk to your cooking assistant."
       }
     },
     "android": {
@@ -37,7 +37,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Little Chef uses your photos to add a picture to a recipe you're creating."
+          "photosPermission": "SmartChef uses your photos to add a picture to a recipe you're creating."
         }
       ]
     ],
