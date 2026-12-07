@@ -299,16 +299,18 @@ export const RecipeForm = forwardRef<RecipeFormHandle, RecipeFormProps>(
       >
         <View style={styles.topRow}>
           <View style={[styles.topRowLeft, { minHeight: layout.height / 2 }]}>
-            <TextInput
-              value={name}
-              onChangeText={setName}
-              editable={editable}
-              placeholder="Recipe name"
-              style={styles.titleInput}
-            />
+            <View>
+              <Text style={styles.fieldLabel}>Recipe Name</Text>
+              <TextInput
+                value={name}
+                onChangeText={setName}
+                editable={editable}
+                style={styles.titleInput}
+              />
+            </View>
             <View style={styles.servingsRow}>
               <View>
-                <Text style={styles.servingsLabel}>Servings</Text>
+                <Text style={styles.fieldLabel}>Servings</Text>
                 <TextInput
                   value={
                     editable
@@ -587,7 +589,7 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: Spacing.three,
   },
-  servingsLabel: {
+  fieldLabel: {
     fontSize: 42,
     fontWeight: "600",
     color: Colors.textSecondary,
