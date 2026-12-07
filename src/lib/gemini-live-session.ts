@@ -48,9 +48,15 @@ export class GeminiLiveSession {
       socket.send(JSON.stringify(buildSetupMessage(MODEL, COOKING_TOOLS)));
     };
 
-    socket.onmessage = (event) => {
+    socket.onmessage = async (event) => {
       try {
-        const data = JSON.parse(event.data as string);
+        // Gemini sends frames as binary, so React Native delivers event.data
+        // as a Blob rather than a string — read it out before parsing.
+        const raw =
+          typeof event.data === "string"
+            ? event.data
+            : await (event.data as Blob).text();
+        const data = JSON.parse(raw);
         const parsed = parseLiveServerMessage(data);
 
         switch (parsed.type) {
