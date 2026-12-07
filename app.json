@@ -39,7 +39,8 @@
         {
           "photosPermission": "SmartChef uses your photos to add a picture to a recipe you're creating."
         }
-      ]
+      ],
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": true,

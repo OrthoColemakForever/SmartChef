@@ -82,8 +82,8 @@ npx tsc --noEmit                 # typecheck
 ```
 
 The first build takes 10+ minutes; later ones are much faster. After changing `app.json`, run
-`npx expo prebuild --clean`. Open **Let's Cook** and paste a key from [Google AI Studio](https://aistudio.google.com/)
-when asked.
+`npm run prebuild` (not plain `expo prebuild --clean` — see the physical-iPad note below for why). Open
+**Let's Cook** and paste a key from [Google AI Studio](https://aistudio.google.com/) when asked.
 
 <details>
 <summary>Running on a physical iPad</summary>
@@ -92,6 +92,13 @@ when asked.
 - **Connecting to Metro:** run `npx expo start --dev-client` on the same Wi-Fi. If you see "No script URL provided",
   allow **Local Network** for the app in Settings → Privacy & Security. On campus or enterprise Wi-Fi, use a hotspot
   or add `--tunnel`.
+- **"Personal development teams ... do not support the Push Notifications capability":** `expo-notifications`
+  (used for timer alerts) auto-adds Apple's Push Notifications entitlement on every prebuild, even though this app
+  only ever uses *local* notifications. Free/Personal Apple ID signing can't provision that capability at all — it
+  needs a paid Apple Developer account. Fix: always run `npm run prebuild` instead of `npx expo prebuild --clean`
+  directly — it runs `scripts/strip-push-entitlement.js` afterward, which removes the entitlement so a free account
+  can sign normally. If you ever do run plain `expo prebuild` by hand, just run `npm run fix-entitlements`
+  afterward.
 
 </details>
 
