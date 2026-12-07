@@ -307,18 +307,20 @@ export const RecipeForm = forwardRef<RecipeFormHandle, RecipeFormProps>(
               style={styles.titleInput}
             />
             <View style={styles.servingsRow}>
-              <TextInput
-                value={
-                  editable
-                    ? servings
-                    : scaleAmountDisplay(servings, scaleMultiplier)
-                }
-                onChangeText={setServings}
-                editable={editable}
-                placeholder="Servings"
-                keyboardType="numeric"
-                style={[styles.titleInput, styles.servingsInput]}
-              />
+              <View>
+                <Text style={styles.servingsLabel}>Servings</Text>
+                <TextInput
+                  value={
+                    editable
+                      ? servings
+                      : scaleAmountDisplay(servings, scaleMultiplier)
+                  }
+                  onChangeText={setServings}
+                  editable={editable}
+                  keyboardType="numeric"
+                  style={[styles.titleInput, styles.servingsInput]}
+                />
+              </View>
               {!editable && onScaleChange && (
                 <ScaleControl
                   value={scaleMultiplier}
@@ -582,7 +584,14 @@ const styles = StyleSheet.create({
   servingsRow: {
     flexDirection: "row",
     alignItems: "center",
+    flexWrap: "wrap",
     gap: Spacing.three,
+  },
+  servingsLabel: {
+    fontSize: 42,
+    fontWeight: "600",
+    color: Colors.textSecondary,
+    marginBottom: Spacing.one,
   },
   servingsInput: {
     width: 160,
