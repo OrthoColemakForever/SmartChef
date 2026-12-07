@@ -74,10 +74,10 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     borderRadius: 16,
     backgroundColor: Colors.backgroundElement,
-    aspectRatio: 1.4,
   },
   imageArea: {
-    flex: 3,
+    width: "100%",
+    aspectRatio: 1.87,
     backgroundColor: Colors.backgroundSelected,
     position: "relative",
   },
@@ -104,9 +104,7 @@ const styles = StyleSheet.create({
     textTransform: "capitalize",
   },
   content: {
-    flex: 1,
     padding: Spacing.two,
-    justifyContent: "center",
     gap: Spacing.half,
   },
   name: {
