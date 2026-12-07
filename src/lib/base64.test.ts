@@ -1,4 +1,8 @@
-import { base64ToUint8Array, uint8ArrayToBase64 } from "@/lib/base64";
+import {
+  base64ToUint8Array,
+  uint8ArrayToBase64,
+  utf8BytesToString,
+} from "@/lib/base64";
 
 describe("uint8ArrayToBase64 / base64ToUint8Array", () => {
   it("round-trips arbitrary bytes, including ones that need padding", () => {
@@ -33,5 +37,32 @@ describe("uint8ArrayToBase64 / base64ToUint8Array", () => {
     }
     const decoded = base64ToUint8Array(uint8ArrayToBase64(bytes));
     expect(Array.from(decoded)).toEqual(Array.from(bytes));
+  });
+});
+
+describe("utf8BytesToString", () => {
+  it("decodes plain ASCII, including JSON", () => {
+    const bytes = new Uint8Array([
+      123, 34, 97, 34, 58, 49, 125, // {"a":1}
+    ]);
+    expect(utf8BytesToString(bytes)).toBe('{"a":1}');
+  });
+
+  it("decodes a 2-byte UTF-8 character", () => {
+    // "café" — é is U+00E9, encoded as 0xC3 0xA9
+    const bytes = new Uint8Array([99, 97, 102, 0xc3, 0xa9]);
+    expect(utf8BytesToString(bytes)).toBe("café");
+  });
+
+  it("decodes a 3-byte UTF-8 character", () => {
+    // "中" is U+4E2D, encoded as 0xE4 0xB8 0xAD
+    const bytes = new Uint8Array([0xe4, 0xb8, 0xad]);
+    expect(utf8BytesToString(bytes)).toBe("中");
+  });
+
+  it("decodes a 4-byte UTF-8 character as a surrogate pair", () => {
+    // "😀" is U+1F600, encoded as 0xF0 0x9F 0x98 0x80
+    const bytes = new Uint8Array([0xf0, 0x9f, 0x98, 0x80]);
+    expect(utf8BytesToString(bytes)).toBe("😀");
   });
 });

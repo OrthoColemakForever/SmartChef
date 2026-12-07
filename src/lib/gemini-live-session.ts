@@ -1,4 +1,4 @@
-import { base64ToUint8Array, uint8ArrayToBase64 } from "@/lib/base64";
+import { base64ToUint8Array, uint8ArrayToBase64, utf8BytesToString } from "@/lib/base64";
 import {
   buildAudioInputMessage,
   buildLiveWebSocketUrl,
@@ -12,17 +12,6 @@ import {
 } from "@/lib/gemini-live-protocol";
 
 const MODEL = "models/gemini-3.8-live";
-
-// React Native's Blob has no .text() method (only slice()/close()) — reading
-// its contents requires FileReader's callback-based readAsText instead.
-function readBlobAsText(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(reader.error ?? new Error("Failed to read Blob"));
-    reader.readAsText(blob);
-  });
-}
 
 export type GeminiLiveCallbacks = {
   onReady?: () => void;
@@ -54,19 +43,22 @@ export class GeminiLiveSession {
   connect(apiKey: string): void {
     const socket = new WebSocket(buildLiveWebSocketUrl(apiKey));
     this.socket = socket;
+    // Gemini sends frames as binary. RN's WebSocket defaults binary frames to
+    // Blob, but Blob's native resolution for WebSocket-sourced data has
+    // proven unreliable here ("Unable to resolve data for blob"); arraybuffer
+    // is read synchronously with no native round-trip, so it sidesteps that.
+    socket.binaryType = "arraybuffer";
 
     socket.onopen = () => {
       socket.send(JSON.stringify(buildSetupMessage(MODEL, COOKING_TOOLS)));
     };
 
-    socket.onmessage = async (event) => {
+    socket.onmessage = (event) => {
       try {
-        // Gemini sends frames as binary, so React Native delivers event.data
-        // as a Blob rather than a string — read it out before parsing.
         const raw =
           typeof event.data === "string"
             ? event.data
-            : await readBlobAsText(event.data as Blob);
+            : utf8BytesToString(new Uint8Array(event.data as ArrayBuffer));
         const data = JSON.parse(raw);
         const parsed = parseLiveServerMessage(data);
 
