@@ -36,7 +36,7 @@ export function AnimatedSplashOverlay() {
   const image = (
     <Image
       style={styles.splashImage}
-      source={require("@/assets/images/icon.png")}
+      source={require("@/assets/images/icon-splash.png")}
     />
   );
 
