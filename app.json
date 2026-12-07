@@ -10,7 +10,8 @@
       "bundleIdentifier": "com.anonymous.Smartchef",
       "isTabletOnly": true,
       "infoPlist": {
-        "NSMicrophoneUsageDescription": "SmartChef uses your microphone so you can talk to your cooking assistant."
+        "NSMicrophoneUsageDescription": "SmartChef uses your microphone so you can talk to your cooking assistant.",
+        "NSLocalNetworkUsageDescription": "SmartChef connects to your computer's local development server while you're building and testing the app."
       }
     },
     "android": {
